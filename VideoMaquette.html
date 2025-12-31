@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maquette - Office Management</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            overflow: hidden;
+        }
+
+        .maquette-section {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background-image: url('pictureSite/Image1.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-size 4s ease-in-out, background-position 4s ease-in-out;
+        }
+
+        .maquette-section.zoom-face {
+            background-size: 180%;
+            background-position: 100% 0%;
+        }
+
+        .maquette-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 1;
+        }
+
+        .text-container {
+            position: relative;
+            z-index: 2;
+            color: white;
+            text-align: center;
+            max-width: 900px;
+            padding: 2rem;
+        }
+
+        .question-text {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            min-height: 4rem;
+            line-height: 1.5;
+            opacity: 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+        }
+
+        .question-text.active {
+            opacity: 1;
+        }
+
+        .question-text.typing {
+            border-right: 3px solid white;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { border-color: white; }
+            51%, 100% { border-color: transparent; }
+        }
+
+        .fade-out {
+            opacity: 0;
+            transition: opacity 0.5s ease-out;
+        }
+
+        @media (max-width: 768px) {
+            .question-text {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <section class="maquette-section">
+        <div class="text-container">
+            <p id="questionDisplay" class="question-text"></p>
+        </div>
+    </section>
+
+    <script>
+        // Liste de questions que les clients peuvent se poser
+        const questions = [
+            "Combien coûte la location d'une imprimante professionnelle ?",
+            "Quel est le délai d'intervention en cas de panne ?",
+            "Proposez-vous des solutions de financement ?",
+            "Comment fonctionne la maintenance préventive ?",
+            "Quelle est la différence entre Ricoh et Lexmark ?",
+            "Puis-je changer d'imprimante en cours de contrat ?",
+            "Comment sont livrés les consommables ?",
+            "Quel volume d'impression puis-je réaliser ?",
+            "Y a-t-il un engagement de durée minimum ?",
+            "Que se passe-t-il si mon imprimante tombe en panne ?",
+            "Puis-je intégrer l'imprimante à mon réseau existant ?",
+            "Quels sont les coûts cachés à prévoir ?",
+            "Proposez-vous une formation pour mes équipes ?",
+            "Comment suivre ma consommation d'impressions ?",
+            "Quelle garantie est incluse avec la location ?",
+            "Puis-je acheter l'imprimante après la location ?",
+            "Comment réduire mes coûts d'impression ?",
+            "Quelle est la durée de vie d'une imprimante professionnelle ?",
+            "Proposez-vous des solutions écologiques ?",
+            "Comment optimiser mes impressions pour l'environnement ?"
+        ];
+
+        let currentQuestionIndex = -1;
+        let usedQuestions = [];
+        let currentCharIndex = 0;
+        let isTyping = false;
+        const questionDisplay = document.getElementById('questionDisplay');
+        const section = document.querySelector('.maquette-section');
+
+        // Fonction pour obtenir une question aléatoire non utilisée
+        function getRandomQuestion() {
+            // Si toutes les questions ont été utilisées, réinitialiser
+            if (usedQuestions.length >= questions.length) {
+                usedQuestions = [];
+            }
+
+            let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * questions.length);
+            } while (usedQuestions.includes(randomIndex));
+
+            usedQuestions.push(randomIndex);
+            return questions[randomIndex];
+        }
+
+        // Fonction pour afficher le texte lettre par lettre
+        function typeQuestion(text, callback) {
+            if (currentCharIndex < text.length) {
+                questionDisplay.textContent = text.substring(0, currentCharIndex + 1);
+                questionDisplay.classList.add('typing', 'active');
+                currentCharIndex++;
+                setTimeout(() => typeQuestion(text, callback), 60); // Vitesse d'affichage
+            } else {
+                questionDisplay.classList.remove('typing');
+                currentCharIndex = 0;
+                if (callback) {
+                    setTimeout(callback, 2000); // Attendre 2 secondes avant de passer à la suivante
+                }
+            }
+        }
+
+        // Fonction pour afficher la prochaine question
+        function showNextQuestion() {
+            if (isTyping) return;
+            
+            isTyping = true;
+            const question = getRandomQuestion();
+            
+            // Faire disparaître la question actuelle
+            questionDisplay.classList.add('fade-out');
+            
+            setTimeout(() => {
+                questionDisplay.textContent = '';
+                questionDisplay.classList.remove('fade-out', 'active');
+                
+                // Afficher la nouvelle question lettre par lettre
+                typeQuestion(question, () => {
+                    isTyping = false;
+                    // Attendre un délai aléatoire entre 3 et 6 secondes avant la prochaine question
+                    const randomDelay = 3000 + Math.random() * 3000;
+                    setTimeout(showNextQuestion, randomDelay);
+                });
+            }, 500);
+        }
+
+        // Démarrer l'animation au chargement de la page
+        window.addEventListener('load', () => {
+            // Attendre un peu avant de commencer
+            setTimeout(() => {
+                showNextQuestion();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
